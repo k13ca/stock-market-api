@@ -1,0 +1,109 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: stock-market-nginx
+    ports:
+      - '${PORT:-8080}:80'
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app-1
+      - app-2
+      - app-3
+    restart: unless-stopped
+    networks:
+      - stock-market-network
+
+  app-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: ${APP_PORT:-3000}
+      DATABASE_URL: ${DATABASE_URL}
+      INSTANCE_NAME: app-1
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - stock-market-network
+
+  app-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: ${APP_PORT:-3000}
+      DATABASE_URL: ${DATABASE_URL}
+      INSTANCE_NAME: app-2
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - stock-market-network
+
+  app-3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: ${APP_PORT:-3000}
+      DATABASE_URL: ${DATABASE_URL}
+      INSTANCE_NAME: app-3
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - stock-market-network
+
+  migrations:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: sh -c "npm run db:deploy && npm run db:seed"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+    networks:
+      - stock-market-network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: stock-market-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-stock}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stock}
+      POSTGRES_DB: ${POSTGRES_DB:-stock_market}
+    ports:
+      - 5432:5432
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U ${POSTGRES_USER:-stock} -d ${POSTGRES_DB:-stock_market}',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - stock-market-network
+
+volumes:
+  postgres-data:
+
+networks:
+  stock-market-network:
+    driver: bridge

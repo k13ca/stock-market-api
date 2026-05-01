@@ -1,0 +1,45 @@
+@baseUrl = http://localhost:8080
+@walletId = wallet-1
+@stockName = AAPL
+
+### Set bank state
+POST {{baseUrl}}/stocks
+Content-Type: application/json
+
+{
+  "stocks": [
+    { "name": "AAPL", "quantity": 3 },
+    { "name": "TSLA", "quantity": 2 }
+  ]
+}
+
+### Get bank state
+GET {{baseUrl}}/stocks
+
+### Buy stock
+POST {{baseUrl}}/wallets/{{walletId}}/stocks/{{stockName}}
+Content-Type: application/json
+
+{
+  "type": "buy"
+}
+
+### Sell stock
+POST {{baseUrl}}/wallets/{{walletId}}/stocks/{{stockName}}
+Content-Type: application/json
+
+{
+  "type": "sell"
+}
+
+### Get wallet state
+GET {{baseUrl}}/wallets/{{walletId}}
+
+### Get wallet stock quantity
+GET {{baseUrl}}/wallets/{{walletId}}/stocks/{{stockName}}
+
+### Get audit log
+GET {{baseUrl}}/log
+
+### Chaos endpoint (kills one instance)
+POST {{baseUrl}}/chaos

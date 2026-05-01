@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StockOperationType {
+  BUY  @map("buy")
+  SELL @map("sell")
+
+  @@map("stock_operation_type")
+}
+
+model Stock {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  quantity  Int
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  walletStocks WalletStock[]
+  auditLogs     AuditLog[]
+
+  @@map("stocks")
+}
+
+model Wallet {
+  id        String   @id
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  stocks    WalletStock[]
+  auditLogs AuditLog[]
+
+  @@map("wallets")
+}
+
+model WalletStock {
+  walletId String @map("wallet_id")
+  stockId  String @map("stock_id")
+  quantity Int
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  stock  Stock  @relation(fields: [stockId], references: [id], onDelete: Restrict)
+
+  @@id([walletId, stockId])
+  @@index([stockId])
+  @@map("wallet_stocks")
+}
+
+model AuditLog {
+  id        BigInt             @id @default(autoincrement())
+  type      StockOperationType
+  walletId  String             @map("wallet_id")
+  stockId   String             @map("stock_id")
+  createdAt DateTime           @default(now()) @map("created_at")
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  stock  Stock  @relation(fields: [stockId], references: [id], onDelete: Restrict)
+
+  @@index([walletId])
+  @@index([stockId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
